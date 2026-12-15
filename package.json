@@ -1,16 +1,22 @@
 {
-  "name": "flytbase-ahc-swe-qa-hackathon",
+  "name": "sentinelqa",
   "private": true,
-  "workspaces": ["protocol", "backend", "simulator", "frontend"],
+  "type": "module",
+  "description": "Requirements-driven browser verification engine for AapdaSetu. Knows nothing about the app's code or its mutation flags.",
   "scripts": {
-    "dev": "concurrently -k -n backend,simulator,frontend -c blue,green,magenta \"npm run dev:backend\" \"npm run dev:simulator\" \"npm run dev:frontend\"",
-    "dev:backend": "npm run dev -w backend",
-    "dev:simulator": "npm run dev -w simulator",
-    "dev:frontend": "npm run dev -w frontend",
-    "test": "npm run test -w backend -w simulator -w frontend -w protocol",
-    "typecheck": "npm run typecheck -w backend -w simulator -w frontend -w protocol"
+    "smoke": "tsx src/cli.ts run --suite smoke",
+    "regression": "tsx src/cli.ts run --suite regression",
+    "demo": "tsx src/cli.ts run --suite demo",
+    "explore": "tsx src/cli.ts run --suite exploration",
+    "selfcheck": "tsx src/selfcheck.ts",
+    "mutation": "tsx harness/mutate.ts",
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
-    "concurrently": "^9.1.0"
+    "@axe-core/playwright": "^4.10.1",
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
   }
 }

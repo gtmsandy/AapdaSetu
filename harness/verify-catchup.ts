@@ -1,0 +1,68 @@
+/** One-off check of the catch-up dialog and pre-join broadcasts against the main stack (http://localhost:4410). */
+import { chromium } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+const base = process.env.BASE ?? 'http://localhost:4410';
+const key = readFileSync(new URL('../../.env', import.meta.url), 'utf8').match(/^OWNER_ACCESS_KEY=(.*)$/m)![1].trim();
+const out: boolean[] = [];
+const ok = (n: string, p: boolean, d = '') => (out.push(p), console.log(`${p ? 'PASS' : 'FAIL'} ${n} ${d}`));
+const hdr = { 'content-type': 'application/json', origin: base, 'x-aapda-csrf': '1' };
+const cid = () => Math.random().toString(36).slice(2).padEnd(12, 'x') + Date.now().toString(36);
+const b = await chromium.launch();
+const oc = await b.newContext({ geolocation: { latitude: 19.0761, longitude: 72.8775 }, permissions: ['geolocation'], viewport: { width: 1440, height: 900 } });
+const op = await oc.newPage();
+op.setDefaultTimeout(20000);
+await op.goto(`${base}/owner`);
+await op.getByTestId('owner-key').fill(key);
+await op.getByTestId('owner-login').click();
+await op.getByTestId('incident-title').fill('Warehouse 3 chemical fire');
+await op.getByTestId('owner-name').fill('Asha');
+await op.getByTestId('incident-create').click();
+await op.waitForURL(/\/i\/[0-9a-f-]+/);
+const id = new URL(op.url()).pathname.split('/')[2];
+ok('owner does not get the catch-up popup', (await op.getByTestId('catchup-dialog').count()) === 0);
+
+// Before anyone joins: owner says something to everyone, gives an order, marks a hazard.
+await op.getByTestId('compose-body').fill('Staging at gate 2, approach from the north');
+await op.getByTestId('compose-send').click();
+const sent = await op.locator('[data-testid="msg"]', { hasText: 'Staging at gate 2' }).waitFor().then(() => true, () => false);
+const err = await op.locator('.as-error').allTextContents();
+ok('message to everyone sends with nobody else in', sent, err.join(' '));
+const ord = await oc.request.post(`${base}/api/incidents/${id}/messages`, { headers: hdr, data: { clientId: cid(), kind: 'order', audience: { type: 'all' }, body: 'Nobody enters building C' } });
+ok('order to everyone accepted with nobody else in', ord.status() === 201, String(ord.status()));
+await oc.request.post(`${base}/api/incidents/${id}/annotations`, { headers: hdr, data: { kind: 'hazard', geometry: { type: 'Point', coordinates: [72.878, 19.0765] }, props: { label: 'Ammonia leak', severity: 'high' } } });
+const link = (await op.getByTestId('invite-url').textContent())!.trim();
+
+// A responder joins later.
+const pc = await b.newContext({ viewport: { width: 1440, height: 900 } });
+const pp = await pc.newPage();
+pp.setDefaultTimeout(20000);
+await pp.goto(link);
+await pp.getByTestId('join-name').fill('Ravi');
+const prof = pp.locator('[data-testid^="join-profile-"]').first();
+if (await prof.count()) await prof.click();
+await pp.getByTestId('join-submit').click();
+await pp.waitForURL(/\/i\//);
+const dlg = pp.getByTestId('catchup-dialog');
+ok('catch-up opens by itself for the joiner', await dlg.waitFor().then(() => true, () => false));
+const before = await pp.getByTestId('catchup-before').textContent();
+ok('earlier message listed under "said before you joined"', !!before?.includes('Staging at gate 2'), before?.slice(0, 80));
+const orders = await pp.getByTestId('catchup-orders').textContent();
+ok('earlier order listed and waiting for acknowledgement', !!orders?.includes('Nobody enters building C') && orders.includes('waiting for your acknowledgement'));
+ok('hazard listed', !!(await pp.getByTestId('catchup-hazards').textContent())?.includes('Ammonia leak'));
+ok('"waiting for you" count is 1', (await pp.getByTestId('catchup-waiting').textContent())?.trim().startsWith('1') === true);
+await pp.screenshot({ path: '/tmp/aapda-verify/catchup.png' });
+await pp.getByTestId('catchup-done').click();
+await dlg.waitFor({ state: 'detached' });
+ok('chat also shows the earlier message', (await pp.locator('[data-testid="msg"]', { hasText: 'Staging at gate 2' }).count()) > 0);
+await pp.reload();
+await pp.getByTestId('incident-title').waitFor();
+await pp.waitForTimeout(2000);
+ok('does not pop up again after "Got it" and reload', (await dlg.count()) === 0);
+await pp.getByTestId('catchup-open').click();
+ok('top-bar Catch-up button reopens it', await dlg.waitFor().then(() => true, () => false));
+await pp.keyboard.press('Escape');
+await dlg.waitFor({ state: 'detached' });
+ok('Escape closes it', true);
+await b.close();
+console.log(`\n${out.filter(Boolean).length}/${out.length} passed`);
+process.exit(out.every(Boolean) ? 0 : 1);
