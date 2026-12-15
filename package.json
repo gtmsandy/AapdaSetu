@@ -1,22 +1,37 @@
 {
-  "name": "sentinelqa",
+  "name": "@cockpit/backend",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Requirements-driven browser verification engine for AapdaSetu. Knows nothing about the app's code or its mutation flags.",
   "scripts": {
-    "smoke": "tsx src/cli.ts run --suite smoke",
-    "regression": "tsx src/cli.ts run --suite regression",
-    "demo": "tsx src/cli.ts run --suite demo",
-    "explore": "tsx src/cli.ts run --suite exploration",
-    "selfcheck": "tsx src/selfcheck.ts",
-    "mutation": "tsx harness/mutate.ts",
-    "typecheck": "tsc -p ."
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "sh scripts/db-generate.sh"
+  },
+  "dependencies": {
+    "@cockpit/protocol": "*",
+    "cookie": "^0.7.2",
+    "cors": "^2.8.5",
+    "drizzle-orm": "^0.45.4",
+    "express": "^4.21.0",
+    "pg": "^8.23.1",
+    "socket.io": "^4.8.1",
+    "tsx": "^4.19.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.10.1",
-    "@playwright/test": "^1.49.1",
-    "@types/node": "^26.6.11",
-    "tsx": "^4.19.2",
-    "typescript": "^5.6.3"
+    "@types/cookie": "^0.6.0",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.16.0",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^6.0.2",
+    "drizzle-kit": "^0.31.11",
+    "socket.io-client": "^4.8.1",
+    "supertest": "^7.0.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
   }
 }
