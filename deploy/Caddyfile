@@ -1,0 +1,36 @@
+# Single HTTPS origin for AapdaSetu. Caddy obtains and renews a Let's Encrypt
+# certificate automatically (free). Replace incident.example.org with your domain
+# and point its DNS A record at the server first.
+#
+# Browser -> https://incident.example.org
+#   /api/*, /socket.io/*  -> backend:4000   (cookies stay first-party, CSRF origin = this host)
+#   /whep/*                -> video:8889     (WebRTC signalling; media itself is UDP 8189, open it)
+#   everything else        -> frontend:80   (static build, no dev code, no mutations)
+incident.example.org {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "geolocation=(self), microphone=(self), camera=(self)"
+		-Server
+	}
+	# The starter's simulator control panel and fault injection have no authentication.
+	# They are for the local test bench only and must never be reachable from the internet.
+	@bench path /api/control/* /dashboard* /internal/*
+	handle @bench {
+		respond "Not found" 404
+	}
+	handle /api/* {
+		reverse_proxy backend:4000
+	}
+	handle /socket.io/* {
+		reverse_proxy backend:4000
+	}
+	handle_path /whep/* {
+		reverse_proxy video:8889
+	}
+	handle {
+		reverse_proxy frontend:80
+	}
+}

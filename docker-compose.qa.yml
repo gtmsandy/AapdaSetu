@@ -1,0 +1,17 @@
+# Isolated QA stack for SentinelQA and blind mutation runs. Never used for real incidents.
+# Its own project name, ports and volumes, so the normal stack is untouched:
+#
+#   docker compose -p aapda-qa --env-file qa.env \
+#     -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.qa.yml up -d --build
+#
+# AAPDA_MUTATION (one id from backend/src/mutations.ts or frontend/src/aapda/mutations.ts)
+# is set only by the mutation harness (sentinelqa/harness/), never by SentinelQA itself.
+services:
+  backend:
+    environment:
+      NODE_ENV: development
+      AAPDA_MUTATIONS_ENABLED: "1"
+      AAPDA_MUTATION: ${AAPDA_MUTATION:-}
+  frontend:
+    environment:
+      VITE_AAPDA_MUTATION: ${AAPDA_MUTATION:-}

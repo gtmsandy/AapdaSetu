@@ -1,0 +1,26 @@
+# Production overlay: HTTPS proxy in front, nothing else published to the internet.
+#   docker compose --env-file deploy/prod.env -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+# Do NOT add docker-compose.override.yml (dev servers) or docker-compose.qa.yml (test bugs).
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      backend:
+        condition: service_healthy
+  backend:
+    environment:
+      NODE_ENV: production
+      COOKIE_SECURE: "true"
+  video:
+    environment:
+      # Public IP of this server, so phones can reach WebRTC media on UDP/TCP 8189.
+      MTX_WEBRTCADDITIONALHOSTS: ${PUBLIC_IP:?set PUBLIC_IP in deploy/prod.env}
+volumes:
+  caddy_data:

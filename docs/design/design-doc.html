@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>AapdaSetu: design document</title>
+<style>
+  @page { size: A4; margin: 9mm 10mm 8mm; }
+  * { box-sizing: border-box; }
+  :root { --b: #4262b4; --bl: #eef2fb; --bm: #c9d4ef; --ink: #16181d; --mut: #5b6170; --ok: #1f7a3a; --bad: #b3261e; --warn: #9a6200; }
+  body { font: 7.75pt/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); margin: 0; }
+  .page { height: 279mm; display: flex; flex-direction: column; overflow: hidden; }
+  .pb { break-before: page; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.6px solid var(--b); padding-bottom: 3px; margin-bottom: 4px; }
+  .eyebrow { color: var(--b); font-size: 6.8pt; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+  h1 { font-size: 14pt; margin: 1px 0 0; letter-spacing: -.2px; }
+  h1 span { font-weight: 400; color: var(--mut); font-size: 10.5pt; }
+  .who { text-align: right; font-size: 7.2pt; color: var(--mut); line-height: 1.35; }
+  .who b { color: var(--ink); }
+  h2 { font-size: 8.3pt; margin: 5px 0 2px; color: var(--b); display: flex; gap: 5px; align-items: baseline; }
+  h2 .n { background: var(--b); color: #fff; border-radius: 2px; padding: 0 3px; font-size: 7pt; }
+  h2::after { content: ""; flex: 1; border-bottom: .6px solid var(--bm); transform: translateY(-2px); }
+  p { margin: 1.5px 0 2.5px; }
+  ul { margin: 1px 0 2.5px; padding-left: 11px; }
+  li { margin: 0 0 1px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 11px; }
+  .cols > div { min-width: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 6.95pt; line-height: 1.25; margin: 1.5px 0 2.5px; }
+  th, td { border-bottom: .5px solid #dde1ea; padding: 1.1px 2.5px; text-align: left; vertical-align: top; }
+  th { background: var(--bl); font-weight: 700; color: #233a73; }
+  code { font: 6.7pt Menlo, monospace; background: #f3f4f7; padding: 0 1.5px; border-radius: 1.5px; }
+  .k { font-weight: 700; }
+  .ok { color: var(--ok); font-weight: 700; } .bad { color: var(--bad); font-weight: 700; } .warn { color: var(--warn); font-weight: 700; }
+  td > code:first-child { white-space: nowrap; font-size: 6.4pt; }
+  .note { color: var(--mut); font-size: 6.8pt; }
+  /* diagrams */
+  .dia { border: .6px solid var(--bm); background: #fafbfe; border-radius: 3px; padding: 4px; margin: 2px 0 3px; font-size: 6.7pt; line-height: 1.2; }
+  .row { display: flex; gap: 4px; align-items: stretch; }
+  .box { border: .8px solid var(--b); background: #fff; border-radius: 2.5px; padding: 2px 3px; flex: 1; text-align: center; }
+  .box b { display: block; color: #233a73; font-size: 7pt; }
+  .box.alt { border-color: #8a93a6; }
+  .box.qa { border-style: dashed; }
+  .arr { text-align: center; color: var(--b); font-size: 6.4pt; margin: 1px 0; }
+  .side { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 6.2pt; color: var(--mut); text-align: center; }
+  .flow { display: flex; align-items: center; gap: 2px; }
+  .flow .box { padding: 2px 2px; }
+  .flow .a { color: var(--b); font-weight: 700; flex: 0 0 auto; }
+  .stat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 2px 0 3px; }
+  .stat div { border: .6px solid var(--bm); border-radius: 2.5px; padding: 2px 3px; background: #fafbfe; }
+  .stat b { display: block; font-size: 8.6pt; color: #233a73; }
+  .stat span { font-size: 6pt; line-height:1.15; display:block; color: var(--mut); }
+  .pb { font-size: 7.3pt; line-height: 1.26; }
+  .pb table { font-size: 6.6pt; line-height: 1.2; }
+  .pb h2 { margin: 4px 0 1.5px; }
+  footer { margin-top: auto; border-top: .5px solid var(--bm); padding-top: 2px; font-size: 6.3pt; color: var(--mut); display: flex; justify-content: space-between; }
+</style>
+<body>
+
+<!-- ============================ PAGE 1 ============================ -->
+<section class="page">
+<header>
+  <div>
+    <div class="eyebrow">FlytBase hiring assignment · design document</div>
+    <h1>AapdaSetu (IncidentSync) <span>live incident response, verified by SentinelQA</span></h1>
+  </div>
+  <div class="who"><b>Sandeep Harijan</b> · Software Engineer<br>National Institute of Technology Rourkela<br>Branch <code>aapdasetu</code> · 11 Dec 2026</div>
+</header>
+
+<div class="cols">
+<div>
+<h2><span class="n">1</span>Problem and solution</h2>
+<p>At a large incident the drone pilot, fire crews, police and utility staff each hold part of the picture, pass it on by radio and phone, and cannot tell how old any of it is. In <span class="k">AapdaSetu</span>, the incident owner opens one live incident and shares a link. Anyone with the link joins by entering only their name: no account, no install, scoped to that one incident. Everyone sees one operational picture: a shared map (drones, people, hazards, boundaries, staging areas, search areas), live telemetry and video for each drone, and a freshness label on every value. Messages go to everyone, a group or one person. Orders must be acknowledged, with receipts (accepted → delivered → acknowledged). Crews send photo and voice reports and drone view requests, late joiners get a catch-up summary, and a read-only record with replay remains after the incident closes.</p>
+
+<h2><span class="n">2</span>Product architecture</h2>
+<div class="dia">
+  <div class="row">
+    <div class="box"><b>Browser (laptop / phone)</b>React 18 · Vite · Zustand · CesiumJS (map engine loaded on demand) · freshness clock per value</div>
+  </div>
+  <div class="arr">HTTPS REST (actions) · socket.io (live events, receipts) · WebRTC WHEP (video)</div>
+  <div class="row">
+    <div class="box alt" style="flex:.55"><b>Caddy</b>TLS · blocks <code>/api/control</code> in prod</div>
+    <div class="box" style="flex:1.6"><b>Backend (one Node process)</b>Express + socket.io · modules: incident &amp; access · comms · map · media · history · telemetry relay</div>
+    <div class="box alt" style="flex:.75"><b>MediaMTX</b>(starter) WebRTC; asks backend to authorise each viewer</div>
+  </div>
+  <div class="arr">↓ one transaction: change + numbered event &nbsp;&nbsp;&nbsp;&nbsp; ↑ telemetry stream &nbsp;&nbsp;&nbsp;&nbsp; ↑ RTSP video</div>
+  <div class="row">
+    <div class="box"><b>PostgreSQL 16</b>Drizzle · 17 tables · append-only <code>incident_events</code> (seq per incident) · triggers freeze closed incidents</div>
+    <div class="box alt"><b>FlytBase starter simulator</b>drones, telemetry, fault injection (offline, video freeze …)</div>
+  </div>
+  <div class="arr" style="color:var(--mut)">All services run in Docker Compose (postgres, backend, simulator, video, frontend; Caddy in production). A separate QA copy runs on its own ports and database.</div>
+</div>
+<ul>
+  <li><span class="k">One ordered log per incident.</span> Each action is written to the database together with an event carrying the next sequence number, then pushed only to the people allowed to see it. The same log drives live updates, reconnect catch-up (missing events after <code>lastSeq</code>, else a fresh snapshot), the timeline, replay and the audit record, so these views cannot disagree.</li>
+  <li><span class="k">Incident-scoped access.</span> 256-bit invite token (only its hash stored). The session cookie is bound to one incident; roles (owner, operator, participant) are enforced on the server. Closing the incident revokes sessions, sockets and video grants.</li>
+  <li><span class="k">Freshness.</span> Every telemetry value is stamped with the server's receive time. The browser recomputes LIVE / DELAYED / STALE / DISCONNECTED / UNAVAILABLE every second, using thresholds based on each stream's measured rate. Video is LIVE only while decoded frames keep advancing. Out-of-order samples are dropped.</li>
+</ul>
+
+<h2><span class="n">3</span>How I structured the development</h2>
+<p>I started from a contract, not from code. First, the starter was audited: telemetry cadence was measured and every fault was tried. Then the PRD was turned into a traceability matrix with stable IDs (20 FR, 12 NFR clauses, 34 §6 moments, 17 test categories), and code, tests and evidence all point back to those IDs. Work then went in phases, each with exit criteria: <span class="k">access &amp; lifecycle → live picture → communications → freshness &amp; resilience → history &amp; review → UX → SentinelQA → blind mutations → compliance audit → production check</span>. A phase was done only when typecheck, unit tests and a real browser drill passed, and a note recorded what was proven and what was not.</p>
+</div>
+
+<div>
+<h2><span class="n">4</span>How I directed the coding agent</h2>
+<ul>
+  <li><span class="k">One agent, sequential, under review.</span> Claude Code (desktop) running Claude Opus 5.5 did the implementation. I set the scope of each phase, reviewed its output in the running app, and decided what to accept. No parallel agent swarm was used, and nothing autonomous runs at test time.</li>
+  <li><span class="k">Written constraints in every brief:</span> requirements and IDs, architectural limits (stay inside the starter, no paid services, mutations unreachable in production), and standing rules: never invent results, never weaken an assertion to make a test pass, ask before anything destructive or public, keep the confidential brief out of git.</li>
+  <li><span class="k">Runtime verification over trust.</span> Claims had to be shown in a running stack. This exposed agent mistakes that were then fixed: <code>volatile</code> socket emits silently dropped 2 of every 3 telemetry samples in the same tick; a scenario list written from memory did not match PRD §6; the control API was open although the design said it was restricted.</li>
+  <li><span class="k">Audit and correction cycles.</span> A final compliance audit checked every requirement against evidence. SentinelQA found real defects: the late-joiner catch-up was invisible on phones, and a phone on Slow-4G took 12.2 s to reach the incident (2.6–3.0 s after loading the map engine only on demand). In my own Safari testing I found that the owner showed as disconnected after 1–2 minutes in a background tab. This was reproduced and fixed with a longer ping timeout and reconnect on wake.</li>
+</ul>
+
+<h2><span class="n">5</span>Main decisions and simplifications</h2>
+<table>
+<tr><th style="width:38%">Decision</th><th>Why</th></tr>
+<tr><td>Modular monolith inside the starter kit</td><td>Reuses its simulator, video server and faults; one deploy; enough for a single incident's scale</td></tr>
+<tr><td>Supplied simulator, not real drones</td><td>The brief provides it; its fault injection gives the tests an independent source of truth</td></tr>
+<tr><td>Guest access scoped to one incident</td><td>Responders from other organisations join in seconds; a leaked link exposes one incident, until it closes</td></tr>
+<tr><td>Freshness per value, not one "connected" badge</td><td>A frozen video or a silent crew must never look live (G4)</td></tr>
+<tr><td>"Delivered" only on the recipient device's confirmation</td><td>The sender must know an order really arrived</td></tr>
+<tr><td>Simulated participant locations allowed</td><td>Browser GPS is unavailable on laptops and in tests; such positions are labelled as manual or simulated</td></tr>
+<tr><td>Isolated QA stack (own ports, DB, volumes)</td><td>Bugs and faults never touch the working stack; tests start from a known state</td></tr>
+</table>
+<p><span class="k">Simplifications (disclosed):</span> name-only join (the link is the credential); one shared operator key for owners; a single backend instance; no video recording; no TURN server; the simulator gained a test-only telemetry control (blocked in production). Not deployed publicly; production mode was checked locally behind HTTPS.</p>
+
+<h2><span class="n">6</span>Tools and AI models</h2>
+<table>
+<tr><td class="k" style="width:22%">Product</td><td>TypeScript; React 18, Vite, Zustand, CesiumJS; Express, socket.io 4; PostgreSQL 16 + Drizzle; MediaMTX (WebRTC/WHEP); Docker Compose (Colima); Caddy</td></tr>
+<tr><td class="k">Testing</td><td>Playwright + Chromium, Chrome DevTools Protocol (network and CPU throttling), axe-core, Vitest, supertest</td></tr>
+<tr><td class="k">AI</td><td>Claude Code desktop with <span class="k">Claude Opus 5.5</span>, the only coding agent. No model is called by the product or by SentinelQA at run time</td></tr>
+<tr><td class="k">Cost</td><td>Free and local only: no paid APIs, no cloud services</td></tr>
+</table>
+</div>
+</div>
+<footer><span>AapdaSetu · design document · page 1 of 2</span><span>All figures from local runs on one laptop (Docker on Colima, localhost), 10–11 Dec 2026, not field measurements</span></footer>
+</section>
+
+<!-- ============================ PAGE 2 ============================ -->
+<section class="page pb">
+<header>
+  <div>
+    <div class="eyebrow">Testing &amp; verification</div>
+    <h1>SentinelQA <span>independent, blind verification of the running product</span></h1>
+  </div>
+  <div class="who">16 scenarios · seeded explorer · 13 switchable bugs<br><code>sentinelqa/</code> · reports in <code>sentinelqa/artifacts/</code></div>
+</header>
+
+<h2><span class="n">7</span>Testing-system architecture</h2>
+<div class="dia">
+  <div class="flow">
+    <div class="box"><b>Requirements registry</b>20 FR · 12 NFR · 34 moments · 17 categories</div><span class="a">→</span>
+    <div class="box"><b>Scenario planner + seeded explorer</b>16 scripted scenarios; random walk (mulberry32 seed) with 4 invariants, replayable plan</div><span class="a">→</span>
+    <div class="box"><b>Independent browser actors</b>isolated Playwright contexts: owner, crew on a 390×844 phone, pilot, late joiner, outsider, reviewer</div><span class="a">→</span>
+    <div class="box qa"><b>Running QA application</b>own ports, DB, video; faults via simulator</div><span class="a">→</span>
+    <div class="box"><b>Correctness oracles</b>simulator truth, injected inputs, network log, test's own ledger</div><span class="a">→</span>
+    <div class="box"><b>Evidence &amp; reports</b>expected vs observed per check; screenshot + trace per actor on failure; metrics</div>
+  </div>
+  <div class="arr" style="margin-top:3px">Separate process, <span class="k">blind mutation harness</span>: switch on one bug in the QA app → run the unchanged engine under an opaque label with every <code>*MUTATION*</code> variable removed → map label to bug only afterwards. <code>npm run selfcheck</code> proves the engine never reads the switch or the app's source.</div>
+</div>
+
+<div class="cols">
+<div>
+<h2><span class="n">8</span>How SentinelQA decides what is correct</h2>
+<p>Expected values never come from the product's own logic. They come from the simulator, from inputs the test creates, from what the browser actually shows and requests, and from the test's own record of who did what.</p>
+<table>
+<tr><th style="width:17%">Area</th><th style="width:27%">Source of truth</th><th>Judgement</th></tr>
+<tr><td>Map / geo</td><td>Simulator drone state</td><td>Rendered position (read back from the map engine) within 30 m, 6 samples; heading ±10°; hazard within 2 m of placement</td></tr>
+<tr><td>Video</td><td>Fault switched on at the source; network log</td><td>Freeze drone-2 only and switch to it: never LIVE, and the stream requested must be drone-2's. A frozen picture leaves LIVE within 4 s (policy 2 s + 2 s); LIVE returns after recovery</td></tr>
+<tr><td>Telemetry</td><td>Values the test injects</td><td>A new field appears and follows changes; battery ±2 %; no warning unless the simulator's real state justifies it; the map never jumps back in time</td></tr>
+<tr><td>Freshness</td><td>Fault the test causes</td><td>3 s delay → DELAYED; all data dropped → STALE; simulator offline → DISCONNECTED; low-data mode → UNAVAILABLE with 0 media requests</td></tr>
+<tr><td>Multi-user</td><td>Who the test addressed</td><td>Each screen converges; "delivered" while the recipient is offline is a defect; direct and group messages reach only their audience</td></tr>
+<tr><td>Recovery</td><td>Network cut by the test</td><td>An order sent while offline arrives after reconnect without a manual reload; telemetry returns to LIVE</td></tr>
+<tr><td>Security</td><td>The actor's own session</td><td>Another incident, after close, a participant issuing orders: must get 401/403/404</td></tr>
+<tr><td>Audit</td><td>The test's action ledger</td><td>The record has every action, in the order performed, by the right person; replay ends at "now"</td></tr>
+</table>
+
+<h2><span class="n">9</span>Testing levels and categories</h2>
+<table>
+<tr><th style="width:8%">Lvl</th><th style="width:34%">Category</th><th>Scenarios (all executed and passed in the final regression)</th></tr>
+<tr><td>1</td><td>Visual · Responsive · Functional · End-to-end</td><td>SQ-11 · SQ-01, 11 · SQ-01, 04, 05, 06, 08, 09, 14 · SQ-01, 07</td></tr>
+<tr><td>2</td><td>API/data · Map/geo · Video · Telemetry</td><td>SQ-07, 08 · SQ-02, 06, 13 · SQ-03, 09, 16 · SQ-02, 10, 13, 14, 16</td></tr>
+<tr><td>3</td><td>Real-time · State · Network · Performance · Long-run</td><td>SQ-01–06, 09, 10 · SQ-04, 06, 07 · SQ-04, 10, 13, 14, 16 · SQ-01, 12, 15 · SQ-12 (2 min)</td></tr>
+<tr><td>3</td><td>Usability · Accessibility · Security · Audit</td><td>SQ-11 (automated proxy; <span class="warn">no human study</span>) · SQ-11 (axe WCAG A/AA) · SQ-05, 07 · SQ-08</td></tr>
+</table>
+<p class="note">16 scenarios registered; 15 run in the final regression (SQ-15, the Slow-4G join, runs against the production build): 32/32 requirements, 17/17 categories, 34/34 moments. The 2-scenario demo alone covers 7/32, 4/17, 3/34.</p>
+
+<h2><span class="n">10</span>Cost control</h2>
+<ul>
+  <li><span class="k">No LLM calls at test time:</span> deterministic semantic checks cost only local CPU. Demo 43–46 s; full regression 317 s; blind run of all 13 bugs plus baseline 59 min.</li>
+  <li><span class="k">Selective evidence:</span> screenshots and Playwright traces are kept only for failed attempts; passing runs store JSON and HTML only.</li>
+  <li><span class="k">Suites by purpose:</span> demo (2), smoke (6), regression (15), perf, exploration. The 2-minute long run is skipped in mutation runs, since no bug targets it.</li>
+</ul>
+
+<h2><span class="n">11</span>Reducing flakiness</h2>
+<ul>
+  <li><span class="k">Bounded waits:</span> every wait is "until condition, max N s", and no sleep is used as an assertion. <span class="k">Isolation:</span> each scenario creates its own incident and browser contexts, and faults are cleared afterwards.</li>
+  <li><span class="k">Infra-only retry:</span> a failed check is never retried. Only infrastructure errors get one retry (both attempts kept), and they are reported as <em>infra</em>, never as product failures.</li>
+  <li><span class="k">Stack lock + readiness gate:</span> blind runs lock the QA stack. Switching a bug waits until the database, simulator, video and app are all up.</li>
+  <li><span class="k">Oracle bugs are fixed against truth, never loosened:</span> the replay end now follows the wall clock; a battery warning is judged against the simulator's real landing state.</li>
+</ul>
+
+</div>
+
+<div>
+<h2><span class="n">12</span>Deliberately injected bugs (13, switchable)</h2>
+<p class="note">10 backend, 3 frontend. Active only when <code>NODE_ENV≠production</code> <em>and</em> <code>AAPDA_MUTATIONS_ENABLED=1</code> <em>and</em> a bug id is set. The production bundle contains 0 mutation strings.</p>
+<table><tr><th style="width:25%">Bug</th><th>What a responder would hit</th><th style="width:11%">Run 1</th><th style="width:27%">Run 2 (final) · caught by</th></tr><tr><td><code>dup-participant</code></td><td>Retry on a bad signal adds the same person twice</td><td><span class=ok>caught</span></td><td><span class=ok>caught</span> SQ-01</td></tr><tr><td><code>premature-delivered</code></td><td>“Delivered” before the phone has it</td><td><span class=ok>caught</span></td><td><span class=ok>caught</span> SQ-04</td></tr><tr><td><code>drone-coords</code></td><td>Drone drawn ~110 m off</td><td><span class=ok>caught</span></td><td><span class=ok>caught</span> SQ-02</td></tr><tr><td><code>missing-reconnect</code></td><td>Server catch-up after reconnect is empty</td><td><span class=bad>survived</span></td><td><span class=bad>survived</span></td></tr><tr><td><code>cross-incident</code></td><td>Guest session reads another incident</td><td><span class=ok>caught</span></td><td><span class=ok>caught</span> SQ-07</td></tr><tr><td><code>guest-after-close</code></td><td>Closing does not cut guests off</td><td><span class=ok>caught</span></td><td><span class=ok>caught</span> SQ-07</td></tr><tr><td><code>audit-ack-missing</code></td><td>Acknowledgements missing from the record</td><td><span class=ok>caught</span></td><td><span class=ok>caught</span> SQ-04, SQ-08</td></tr><tr><td><code>group-leak</code></td><td>Group / direct messages seen by everyone</td><td><span class=ok>caught</span></td><td><span class=ok>caught</span> SQ-05</td></tr><tr><td><code>priv-escalation</code></td><td>Any participant can issue orders</td><td><span class=ok>caught</span></td><td><span class=ok>caught</span> SQ-05</td></tr><tr><td><code>stale-hazard</code></td><td>Map edits not pushed live</td><td><span class=ok>caught</span></td><td><span class=ok>caught</span> SQ-06</td></tr><tr><td><code>frozen-live</code></td><td>Frozen video still labelled LIVE</td><td><span class=bad>survived</span></td><td><span class=ok>caught</span> SQ-03 (5113 ms)</td></tr><tr><td><code>wrong-video</code></td><td>Switching drones keeps the old video</td><td><span class=ok>caught</span></td><td><span class=ok>caught</span> SQ-03</td></tr><tr><td><code>out-of-order</code></td><td>Late old positions make the drone jump back</td><td><span class=ok>caught</span></td><td><span class=ok>caught</span> SQ-13</td></tr></table>
+<p><span class="k">Run 2 (final): <span class="ok">12/13 caught</span></span>; baseline 98/98 checks; 0 flaky / infra in 14 runs; 59 min (<code>mutation-2026-12-11T06-39-39-771Z</code>). Run 1 was 11/13: <code>frozen-live</code> passed a 20 s limit with no written source, so it was reset to the policy's 4 s and the run repeated. <code>missing-reconnect</code> is masked by the gap reload. Off-target failures are not counted.</p>
+
+<h2><span class="n">13</span>Evidence and measured results</h2>
+<table>
+<tr><th style="width:30%">Run</th><th>Result</th></tr>
+<tr><td>Demo, healthy</td><td><span class="ok">2/2 scenarios, 11/11 checks</span>; 0 fail / flaky / infra / inconclusive</td></tr>
+<tr><td>Demo, <code>frozen-live</code></td><td><span class="bad">1/2, 10/11</span>. Map passed; video honesty failed: not LIVE expected ≤ 4000 ms, observed <span class="k">5118 ms</span> (+1118 ms)</td></tr>
+<tr><td>Full regression, healthy</td><td><span class="ok">15/15, 103/103</span>; 0 flaky / infra; 317 s</td></tr>
+</table>
+<div class="stat">
+  <div><b>0 m</b><span>drone position error (demo, 6 samples)</span></div>
+  <div><b>262 ms</b><span>crew location to pilot's map (demo)</span></div>
+  <div><b>1544 ms</b><span>frozen video leaves LIVE (demo; limit 4000)</span></div>
+  <div><b>6705 ms</b><span>video back to LIVE after fault (demo)</span></div>
+  <div><b>40 / 60 ms</b><span>message p50 / p95, 2 min (regression)</span></div>
+  <div><b>13.2 s</b><span>order sent offline arrives after reconnect</span></div>
+  <div><b>2.6–3.0 s</b><span>Slow-4G phone, link to live incident (was 12.2 s)</span></div>
+  <div><b>0.0 MB</b><span>heap growth over 2 min; 0 axe serious issues</span></div>
+</div>
+<p class="note">Artifacts: <code>…23-13-05-773Z-demo</code>, <code>…23-24-12-514Z-demo</code>, <code>…06-34-17-316Z-final-regression</code>. Local single-machine figures (Slow-4G emulated), not field measurements.</p>
+
+<h2><span class="n">14</span>Limitations and the next two weeks</h2>
+<ul>
+  <li><span class="k">Limits:</span> Chromium only, emulated phones; no human usability study (2 of 6 success measures unverified); video identity checked by source fault and requested stream, not image content; the long run is 2 minutes; the explorer is a seeded random walk, not an AI agent; the stutter and degrade video faults are unused; CI is written but has not run.</li>
+  <li><span class="k">Week 1:</span> real phones plus Safari and Firefox runs; per-actor packet loss, jitter and bandwidth limits; flapping networks.</li>
+  <li><span class="k">Week 2:</span> multi-hour soak with 20–50 concurrent simulated responders (p95 under load); per-drone frame fingerprints for video; a second-tab test aimed at the surviving reconnect bug; a short moderated session with real responders.</li>
+  <li><span class="k">Future, outside this assignment:</span> real drone telemetry from Pixhawk flight controllers over MAVLink, mapped onto the same telemetry relay and freshness model.</li>
+</ul>
+</div>
+</div>
+<footer><span>AapdaSetu · design document · page 2 of 2</span><span>Details: FINAL_COMPLIANCE_AUDIT.md · MUTATION_RESULTS.md · TEST_EVIDENCE_SUMMARY.md · KNOWN_LIMITATIONS.md</span></footer>
+</section>
+</body>
+</html>
